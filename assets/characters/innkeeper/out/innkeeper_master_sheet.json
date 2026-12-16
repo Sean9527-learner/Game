@@ -1,0 +1,54 @@
+{
+  "character": "innkeeper_mysterious_broker",
+  "archetype": "studio_64",
+  "sheet": "innkeeper_master_sheet.png",
+  "size": [
+    256,
+    160
+  ],
+  "animations": {
+    "idle_SE": {
+      "row_y": 0,
+      "cell": [
+        64,
+        64
+      ],
+      "frames": 4,
+      "fps": 4.5,
+      "loop": true
+    },
+    "throw_mug_SE": {
+      "row_y": 64,
+      "cell": [
+        64,
+        64
+      ],
+      "frames": 4,
+      "fps": 8.0,
+      "loop": false,
+      "projectile_spawn_frame": 2,
+      "projectile_spawn_offset_px": [
+        38,
+        17
+      ]
+    },
+    "projectile_flying_mug": {
+      "row_y": 128,
+      "cell": [
+        24,
+        24
+      ],
+      "spin_frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "impact_splash_frames": [
+        4,
+        5
+      ],
+      "fps": 12.0
+    }
+  }
+}
