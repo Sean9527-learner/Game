@@ -205,6 +205,204 @@
       color: var(--amber);
       display: none;
     }
+
+    /* HD-2D Handcrafted Oak Wood-Grain Typewriter Dialogue Box */
+    .wood-dialog {
+      position: relative;
+      margin-top: 12px;
+      border-radius: 12px;
+      padding: 16px 18px 14px;
+      background:
+        repeating-linear-gradient(
+          92deg,
+          rgba(255, 214, 152, 0.03) 0px,
+          rgba(255, 214, 152, 0.03) 2px,
+          rgba(0, 0, 0, 0.09) 2px,
+          rgba(0, 0, 0, 0.09) 6px
+        ),
+        repeating-linear-gradient(
+          180deg,
+          rgba(96, 56, 32, 0.22) 0px,
+          rgba(54, 30, 17, 0.28) 14px,
+          rgba(78, 44, 24, 0.20) 28px
+        ),
+        linear-gradient(180deg, #432818 0%, #2c190f 55%, #21120b 100%);
+      border: 2px solid #8c5f34;
+      box-shadow:
+        inset 0 1px 0 rgba(246, 206, 134, 0.38),
+        inset 0 -2px 0 rgba(16, 8, 5, 0.78),
+        inset 0 0 0 4px rgba(28, 15, 9, 0.65),
+        0 10px 28px rgba(0, 0, 0, 0.55);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .wood-dialog.hidden { display: none; }
+    .wood-dialog.shake { animation: dialogShake 0.28s ease; }
+    @keyframes dialogShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      55% { transform: translateX(4px); }
+      80% { transform: translateX(-2px); }
+    }
+
+    /* Antique Brass Corner Rivets */
+    .rivet {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 32%, #ffe3a3, #b97d36 65%, #5b3814 100%);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+    }
+    .rivet.tl { top: 7px; left: 7px; }
+    .rivet.tr { top: 7px; right: 7px; }
+    .rivet.bl { bottom: 7px; left: 7px; }
+    .rivet.br { bottom: 7px; right: 7px; }
+
+    .dialog-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(234, 184, 107, 0.22);
+      flex-wrap: wrap;
+    }
+    .speaker-plaque {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 3px 12px 3px 8px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #5e222b 0%, #3d141a 100%);
+      border: 1px solid #c99247;
+      box-shadow: inset 0 1px 0 rgba(255, 224, 166, 0.3), 0 2px 6px rgba(0, 0, 0, 0.45);
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff2db;
+      letter-spacing: 0.04em;
+    }
+    .wax-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ff8292, #a82334 70%);
+      box-shadow: 0 0 6px rgba(215, 62, 82, 0.65);
+    }
+    .dialog-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #e9c993;
+    }
+    .gold-pouch {
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: rgba(18, 10, 6, 0.62);
+      border: 1px solid rgba(234, 184, 107, 0.45);
+      color: #ffd982;
+      font-weight: 700;
+    }
+
+    .dialog-body {
+      display: grid;
+      grid-template-columns: 72px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 560px) {
+      .dialog-body { grid-template-columns: 56px minmax(0, 1fr); gap: 10px; }
+    }
+    .portrait-frame {
+      width: 72px;
+      height: 72px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #3d2419, #180e0a);
+      border: 2px solid #b88240;
+      box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.65), 0 3px 8px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+    }
+    @media (max-width: 560px) {
+      .portrait-frame { width: 56px; height: 56px; }
+    }
+    .portrait-frame img {
+      width: 145%;
+      height: auto;
+      margin-top: -2px;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .dialog-text-wrap {
+      min-height: 54px;
+      cursor: pointer;
+      font-size: 15px;
+      line-height: 1.7;
+      color: #fbf0dd;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+      letter-spacing: 0.02em;
+    }
+    .caret {
+      display: inline-block;
+      margin-left: 5px;
+      color: #f3c46c;
+      font-size: 12px;
+      animation: caretBlink 0.9s steps(2, start) infinite;
+    }
+    @keyframes caretBlink {
+      0%, 100% { opacity: 1; transform: translateY(0); }
+      50% { opacity: 0.25; transform: translateY(2px); }
+    }
+
+    .dialog-choices {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .choice-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(214, 158, 86, 0.45);
+      background: linear-gradient(180deg, rgba(64, 38, 22, 0.92), rgba(38, 22, 13, 0.95));
+      color: #f9ebd4;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: inset 0 1px 0 rgba(255, 224, 166, 0.18), 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .choice-btn:hover {
+      border-color: #f3c46c;
+      background: linear-gradient(180deg, rgba(94, 52, 28, 0.96), rgba(58, 31, 17, 0.98));
+      transform: translateY(-1px);
+    }
+    .choice-btn:active { transform: scale(0.98); }
+    .choice-btn.danger {
+      border-color: rgba(212, 74, 92, 0.65);
+      background: linear-gradient(180deg, rgba(96, 28, 38, 0.92), rgba(58, 16, 23, 0.95));
+    }
+    .choice-btn.danger:hover {
+      border-color: #ff8090;
+      background: linear-gradient(180deg, rgba(126, 36, 49, 0.96), rgba(76, 20, 29, 0.98));
+    }
+    .choice-cost {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: #ffd982;
+      background: rgba(14, 8, 5, 0.55);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
   </style>
 </head>
 <body>
@@ -230,6 +428,8 @@
           <button id="btn-volley" class="btn" type="button">🔥 三連拋</button>
           <button id="btn-lantern" class="btn active" type="button">🏮 滑鼠提燈：開</button>
           <button id="btn-dof" class="btn active" type="button">📷 HD-2D 景深：開</button>
+          <button id="btn-dialog-toggle" class="btn active" type="button">💬 對話框：開</button>
+          <button id="btn-sfx" class="btn active" type="button">🔊 音效：開</button>
         </div>
         <div class="group">
           <span id="hit-badge" class="hud-pill" style="color:var(--amber);">命中酒桶：0</span>
@@ -244,6 +444,33 @@
           <span id="hud-right" class="hud-pill" style="color:var(--cyan);">Pass: Final HD-2D · 320×180 (1:1 px)</span>
         </div>
       </div>
+
+      <!-- HD-2D Wood-Grain Typewriter Dialogue Box -->
+      <section id="wood-dialog" class="wood-dialog" aria-live="polite">
+        <span class="rivet tl"></span><span class="rivet tr"></span>
+        <span class="rivet bl"></span><span class="rivet br"></span>
+        <div class="dialog-head">
+          <div class="speaker-plaque">
+            <span class="wax-dot"></span>
+            <span id="dialog-speaker">「紅月情報商」薇薇安</span>
+          </div>
+          <div class="dialog-meta">
+            <span id="dialog-mood">姿態：從容微笑</span>
+            <span id="gold-pouch" class="gold-pouch">🪙 120 G</span>
+          </div>
+        </div>
+        <div class="dialog-body">
+          <div class="portrait-frame">
+            <img src="assets/characters/innkeeper/out/innkeeper_ref1_8x.png" alt="老闆娘頭像" />
+          </div>
+          <div>
+            <div id="dialog-text-wrap" class="dialog-text-wrap" title="點擊可快速顯示整句">
+              <span id="dialog-text"></span><span id="dialog-caret" class="caret">▼</span>
+            </div>
+            <div id="dialog-choices" class="dialog-choices"></div>
+          </div>
+        </div>
+      </section>
 
       <div class="pass-bar">
         <div class="group">
@@ -720,6 +947,7 @@
       const sx = CHAR_X + 38;
       const sy = CHAR_Y + 17;
       if (throwStyle === 'slide') {
+        sfx.playSlide();
         const tx = pendingTarget ? Math.max(110, Math.min(226, pendingTarget.x - 12)) : 206;
         projectiles.push({
           kind: 'slide',
@@ -729,6 +957,7 @@
           state: 'flying', spinFrame: 0, splashFrame: 4, restTimer: 0
         });
       } else {
+        sfx.playWhoosh();
         const tx = pendingTarget ? Math.max(105, Math.min(290, pendingTarget.x - 12)) : (BARREL_X - 4);
         const ty = pendingTarget ? Math.max(24, Math.min(138, pendingTarget.y - 12)) : (BARREL_Y + 2);
         const dur = Math.max(0.38, Math.min(0.68, (tx - sx) / 260));
@@ -943,6 +1172,7 @@
                 barrelHits += 1;
                 document.getElementById('hit-badge').textContent = `命中酒桶：${barrelHits}`;
               }
+              sfx.playSmash();
               spawnSplash(p.x + 12, p.y + 12);
             }
           } else {
@@ -1025,9 +1255,9 @@
     }
 
     // Controls
-    document.getElementById('btn-arc').addEventListener('click', () => { volleyQueue = 0; triggerThrow('arc', null); });
-    document.getElementById('btn-slide').addEventListener('click', () => { volleyQueue = 0; triggerThrow('slide', null); });
-    document.getElementById('btn-volley').addEventListener('click', () => { volleyQueue = 2; triggerThrow('arc', null); });
+    document.getElementById('btn-arc').addEventListener('click', () => { sfx.unlock(); volleyQueue = 0; triggerThrow('arc', null); });
+    document.getElementById('btn-slide').addEventListener('click', () => { sfx.unlock(); volleyQueue = 0; triggerThrow('slide', null); });
+    document.getElementById('btn-volley').addEventListener('click', () => { sfx.unlock(); volleyQueue = 2; triggerThrow('arc', null); });
 
     const btnLantern = document.getElementById('btn-lantern');
     btnLantern.addEventListener('click', () => {
@@ -1065,6 +1295,7 @@
       mousePx = toCanvasPx(e);
     });
     glCanvas.addEventListener('click', (e) => {
+      sfx.unlock();
       volleyQueue = 0;
       const p = toCanvasPx(e);
       mousePx = p;
@@ -1075,7 +1306,334 @@
       }
     });
 
-    sheetAlbedo.onload = () => setTimeout(() => triggerThrow('arc', null), 550);
+    // --- Zero-Dependency Web Audio Procedural SFX Engine ---
+    const sfx = (() => {
+      let ac = null;
+      let enabled = true;
+      let noiseBuf = null;
+
+      function ensure() {
+        if (!enabled) return null;
+        if (!ac) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          ac = new Ctx();
+        }
+        if (ac.state === 'suspended') ac.resume().catch(() => {});
+        if (!noiseBuf && ac) {
+          noiseBuf = ac.createBuffer(1, ac.sampleRate * 1.2, ac.sampleRate);
+          const d = noiseBuf.getChannelData(0);
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        return ac;
+      }
+
+      return {
+        get enabled() { return enabled; },
+        set enabled(v) { enabled = v; },
+        unlock() { ensure(); },
+        playTypeTick() {
+          const ctx = ensure();
+          if (!ctx || ctx.state !== 'running') return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          const base = 265 + Math.random() * 55;
+          osc.frequency.setValueAtTime(base, now);
+          osc.frequency.exponentialRampToValueAtTime(base * 0.55, now + 0.028);
+          g.gain.setValueAtTime(0.055, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.032);
+        },
+        playCoin() {
+          const ctx = ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          [1760, 2349].forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            const t0 = now + idx * 0.055;
+            osc.frequency.setValueAtTime(freq, t0);
+            g.gain.setValueAtTime(0.08, t0);
+            g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.18);
+            osc.connect(g); g.connect(ctx.destination);
+            osc.start(t0); osc.stop(t0 + 0.19);
+          });
+        },
+        playWhoosh() {
+          const ctx = ensure();
+          if (!ctx || !noiseBuf) return;
+          const now = ctx.currentTime;
+          const src = ctx.createBufferSource();
+          src.buffer = noiseBuf;
+          const flt = ctx.createBiquadFilter();
+          flt.type = 'bandpass';
+          flt.Q.value = 2.4;
+          flt.frequency.setValueAtTime(380, now);
+          flt.frequency.exponentialRampToValueAtTime(1250, now + 0.08);
+          flt.frequency.exponentialRampToValueAtTime(320, now + 0.22);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.001, now);
+          g.gain.linearRampToValueAtTime(0.16, now + 0.05);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+          src.start(now); src.stop(now + 0.25);
+        },
+        playSlide() {
+          const ctx = ensure();
+          if (!ctx || !noiseBuf) return;
+          const now = ctx.currentTime;
+          const src = ctx.createBufferSource();
+          src.buffer = noiseBuf;
+          const flt = ctx.createBiquadFilter();
+          flt.type = 'bandpass';
+          flt.Q.value = 3.2;
+          flt.frequency.setValueAtTime(620, now);
+          flt.frequency.exponentialRampToValueAtTime(240, now + 0.62);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.11, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.66);
+          src.connect(flt); flt.connect(g); g.connect(ctx.destination);
+          src.start(now); src.stop(now + 0.68);
+        },
+        playSmash() {
+          const ctx = ensure();
+          if (!ctx || !noiseBuf) return;
+          const now = ctx.currentTime;
+          // Oak barrel low thud
+          const osc = ctx.createOscillator();
+          const og = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(145, now);
+          osc.frequency.exponentialRampToValueAtTime(42, now + 0.14);
+          og.gain.setValueAtTime(0.28, now);
+          og.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(og); og.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.17);
+          // Ale splash + wood shard burst
+          const src = ctx.createBufferSource();
+          src.buffer = noiseBuf;
+          const flt = ctx.createBiquadFilter();
+          flt.type = 'highpass';
+          flt.frequency.setValueAtTime(900, now);
+          const ng = ctx.createGain();
+          ng.gain.setValueAtTime(0.18, now);
+          ng.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          src.connect(flt); flt.connect(ng); ng.connect(ctx.destination);
+          src.start(now); src.stop(now + 0.26);
+        }
+      };
+    })();
+
+    // --- HD-2D Wood-Grain Info-Broker Typewriter Dialogue Engine ---
+    const dialogEl = document.getElementById('wood-dialog');
+    const dialogTextEl = document.getElementById('dialog-text');
+    const dialogCaretEl = document.getElementById('dialog-caret');
+    const dialogChoicesEl = document.getElementById('dialog-choices');
+    const dialogMoodEl = document.getElementById('dialog-mood');
+    const goldPouchEl = document.getElementById('gold-pouch');
+
+    let playerGold = 120;
+    let knowsSecret = false;
+    let fullLine = '';
+    let shownLen = 0;
+    let typeTimer = null;
+    let activeChoices = [];
+
+    const SCRIPT = {
+      intro: {
+        mood: '姿態：從容微笑',
+        text: '「夜深了，旅人……踏進『紅月酒館』的人，不是為了買醉，就是為了買情報。說吧，今晚想從我這兒帶走什麼？」',
+        choices: () => [
+          { label: '🥃 點一杯橡木麥酒', cost: 15, next: 'order_ale' },
+          { label: '📜 打聽王城密道情報', cost: 40, next: 'buy_intel' },
+          ...(knowsSecret ? [{ label: '🗝️ 追問「牆上紅蠟密信」', next: 'secret_cipher' }] : []),
+          { label: '😏 吐槽：「這酒像馬尿，我不付錢！」', danger: true, next: 'insult' }
+        ]
+      },
+      order_ale: {
+        mood: '姿態：優雅滑杯',
+        action: 'slide',
+        text: '「識貨。這桶剛開封的黃金麥酒，連王城近衛隊長都常偷溜來喝——接好了，可別灑在吧台上。」',
+        choices: () => [
+          { label: '📜 順便打聽王城密道', cost: 40, next: 'buy_intel' },
+          { label: '🔥 「再來三杯，今天我全包！」', cost: 45, next: 'triple_round' },
+          { label: '↩️ 換個話題', next: 'intro' }
+        ]
+      },
+      buy_intel: {
+        mood: '姿態：壓低嗓音',
+        onEnter: () => { knowsSecret = true; },
+        text: '「噓……小聲點。今晚子時，鐘樓底下的排水暗門會留半寸縫——不過鑰匙不在守衛身上，而在那位總點黑麥酒的銀髮商人腰間。」',
+        choices: () => [
+          { label: '🗝️ 追問「牆上紅蠟密信」', next: 'secret_cipher' },
+          { label: '🥃 謝了，來杯麥酒壓壓驚', cost: 15, next: 'order_ale' },
+          { label: '😏 「就這？退我金幣！」', danger: true, next: 'insult' }
+        ]
+      },
+      secret_cipher: {
+        mood: '姿態：眼中閃過金光',
+        onEnter: () => {
+          playerGold += 25;
+          updateGold();
+          sfx.playCoin();
+        },
+        text: '「眼力不錯嘛，居然注意到我釘在木牆上的紅蠟密信。既然你這麼機靈，這 25 金幣的線人介紹費就先算在你帳上——下次帶更大的秘密來換酒喝。」',
+        choices: () => [
+          { label: '🥃 拿這筆錢點杯麥酒', cost: 15, next: 'order_ale' },
+          { label: '🔥 「請全場！連丟三杯慶祝！」', cost: 45, next: 'triple_round' },
+          { label: '↩️ 回到吧台閒聊', next: 'intro' }
+        ]
+      },
+      triple_round: {
+        mood: '姿態：爽朗大笑',
+        action: 'volley',
+        text: '「哈！好久沒見到這麼豪氣的客人了——看好了，今晚『紅月酒館』的酒桶通通歸你！」',
+        choices: () => [
+          { label: '🥃 再來一杯滑杯', cost: 15, next: 'order_ale' },
+          { label: '↩️ 回到吧台閒聊', next: 'intro' }
+        ]
+      },
+      insult: {
+        mood: '姿態：冷笑甩杯！',
+        action: 'arc',
+        shake: true,
+        text: '「喔？嫌我的酒難喝，還想白喝？……那這杯橡木酒杯，我就免費請你用臉接下吧！」',
+        choices: () => [
+          { label: '😅 連忙賠罪並點一杯麥酒', cost: 15, next: 'order_ale' },
+          { label: '📜 乖乖付錢買情報', cost: 40, next: 'buy_intel' },
+          { label: '😏 繼續嘴硬挑釁！', danger: true, next: 'insult' }
+        ]
+      },
+      no_gold: {
+        mood: '姿態：雙手抱胸',
+        text: '「叮噹作響的錢袋才配聽我的秘密喔，旅人。口袋空了？去旁邊打打酒桶，或問問牆上的密信也許能賺點小費。」',
+        choices: () => [
+          { label: '🪙 翻出口袋備用金幣 (+60 G)', next: 'refill_gold' },
+          { label: '😏 既然沒錢，那我賒帳！', danger: true, next: 'insult' }
+        ]
+      },
+      refill_gold: {
+        mood: '姿態：眉眼彎起',
+        onEnter: () => {
+          playerGold += 60;
+          updateGold();
+          sfx.playCoin();
+        },
+        text: '「呵呵，我就知道你身上還藏著私房錢。來吧，這回想買酒，還是買消息？」',
+        choices: () => SCRIPT.intro.choices()
+      }
+    };
+
+    function updateGold() {
+      goldPouchEl.textContent = `🪙 ${playerGold} G`;
+    }
+
+    function renderChoices() {
+      dialogChoicesEl.innerHTML = '';
+      for (const ch of activeChoices) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'choice-btn' + (ch.danger ? ' danger' : '');
+        b.innerHTML = ch.cost
+          ? `<span>${ch.label}</span><span class="choice-cost">-${ch.cost} G</span>`
+          : `<span>${ch.label}</span>`;
+        b.addEventListener('click', () => {
+          sfx.unlock();
+          if (ch.cost) {
+            if (playerGold < ch.cost) {
+              playNode('no_gold');
+              return;
+            }
+            playerGold -= ch.cost;
+            updateGold();
+            sfx.playCoin();
+          }
+          playNode(ch.next);
+        });
+        dialogChoicesEl.appendChild(b);
+      }
+    }
+
+    function finishTyping() {
+      clearTimeout(typeTimer);
+      shownLen = fullLine.length;
+      dialogTextEl.textContent = fullLine;
+      dialogCaretEl.style.visibility = 'visible';
+      renderChoices();
+    }
+
+    function stepType() {
+      if (shownLen >= fullLine.length) {
+        finishTyping();
+        return;
+      }
+      const ch = fullLine[shownLen];
+      shownLen += 1;
+      dialogTextEl.textContent = fullLine.slice(0, shownLen);
+      if (shownLen % 2 === 1 && !/\s|[「」『』，、。…！？]/.test(ch)) {
+        sfx.playTypeTick();
+      }
+      const pause = /[，、。…！？]/.test(ch) ? 175 : 28;
+      typeTimer = setTimeout(stepType, pause);
+    }
+
+    function playNode(id) {
+      const node = SCRIPT[id];
+      if (!node) return;
+      clearTimeout(typeTimer);
+      if (node.onEnter) node.onEnter();
+      dialogMoodEl.textContent = node.mood;
+      fullLine = node.text;
+      shownLen = 0;
+      dialogTextEl.textContent = '';
+      dialogCaretEl.style.visibility = 'hidden';
+      dialogChoicesEl.innerHTML = '';
+      activeChoices = node.choices();
+
+      if (node.shake) {
+        dialogEl.classList.remove('shake');
+        void dialogEl.offsetWidth;
+        dialogEl.classList.add('shake');
+      }
+      if (node.action === 'slide') {
+        volleyQueue = 0; triggerThrow('slide', null);
+      } else if (node.action === 'arc') {
+        volleyQueue = 0; triggerThrow('arc', null);
+      } else if (node.action === 'volley') {
+        volleyQueue = 2; triggerThrow('arc', null);
+      }
+      stepType();
+    }
+
+    document.getElementById('dialog-text-wrap').addEventListener('click', () => {
+      sfx.unlock();
+      if (shownLen < fullLine.length) finishTyping();
+    });
+
+    const btnDialogToggle = document.getElementById('btn-dialog-toggle');
+    btnDialogToggle.addEventListener('click', () => {
+      const hidden = dialogEl.classList.toggle('hidden');
+      btnDialogToggle.classList.toggle('active', !hidden);
+      btnDialogToggle.textContent = `💬 對話框：${hidden ? '關' : '開'}`;
+    });
+
+    const btnSfx = document.getElementById('btn-sfx');
+    btnSfx.addEventListener('click', () => {
+      sfx.enabled = !sfx.enabled;
+      if (sfx.enabled) sfx.unlock();
+      btnSfx.classList.toggle('active', sfx.enabled);
+      btnSfx.textContent = `🔊 音效：${sfx.enabled ? '開' : '關'}`;
+    });
+
+    if (sheetAlbedo.complete && sheetAlbedo.naturalWidth > 0) {
+      playNode('intro');
+    } else {
+      sheetAlbedo.onload = () => playNode('intro');
+    }
     requestAnimationFrame(tick);
   </script>
 </body>
