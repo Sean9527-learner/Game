@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>階段四｜PixelCore × HD-2D WebGL2 動態光影酒館</title>
+  <meta name="description" content="混合管線實戰：結合 PixelCore 概念的 WebGL2 延遲像素光照引擎（Albedo / Normal / Depth / Emissive / Bloom）與 64×64 酒館老闆娘精靈總表，支援滑鼠提燈互動與丟杯飛行物理。" />
+  <style>
+    :root {
+      --bg: #0e0a09;
+      --panel: #191210;
+      --panel-2: #231815;
+      --border: #3c2921;
+      --border-hi: #7a5234;
+      --text: #f3e8d8;
+      --muted: #b39e89;
+      --amber: #eab86b;
+      --crimson: #a83344;
+      --crimson-hi: #cf4559;
+      --cyan: #6ed3cf;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+      background:
+        radial-gradient(900px 420px at 50% -80px, rgba(234, 184, 107, 0.14), transparent 65%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    a { color: var(--amber); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .pixel {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      backdrop-filter: blur(10px);
+      background: rgba(14, 10, 9, 0.85);
+      border-bottom: 1px solid var(--border);
+    }
+    .wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 18px;
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 0;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(110, 211, 207, 0.12);
+      border: 1px solid rgba(110, 211, 207, 0.35);
+      color: var(--cyan);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn:hover { border-color: var(--border-hi); background: #2f201b; text-decoration: none; }
+    .btn:active { transform: scale(0.97); }
+    .btn.active {
+      border-color: var(--amber);
+      background: rgba(234, 184, 107, 0.18);
+      color: #fff5e2;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--crimson), #7d2230);
+      border-color: rgba(234, 184, 107, 0.45);
+      color: #fff7ec;
+    }
+    .btn-primary:hover { background: linear-gradient(135deg, var(--crimson-hi), #91293a); }
+
+    main { padding: 20px 0 42px; }
+    .stage-shell {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .viewport {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-hi);
+      background: #0a0707;
+    }
+    #gl-canvas {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .hud-overlay {
+      position: absolute;
+      left: 12px;
+      bottom: 10px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .hud-pill {
+      background: rgba(14, 10, 9, 0.72);
+      border: 1px solid rgba(234, 184, 107, 0.28);
+      color: var(--text);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .pass-bar {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pass-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .info-grid {
+      margin-top: 22px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 800px) {
+      .info-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 15px;
+    }
+    .card h3 {
+      margin: 0 0 6px;
+      font-size: 15px;
+      color: var(--amber);
+    }
+    .card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+    .fallback-msg {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--amber);
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <div class="brand">
+        <span>🕯️ Stage 4 · HD-2D 動態光影酒館</span>
+        <span class="badge">PixelCore Hybrid · WebGL2</span>
+      </div>
+      <div class="group">
+        <a class="btn" href="index.html">← 返回製作歷程首頁</a>
+        <a class="btn" href="https://github.com/Sean9527-learner/Game" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="stage-shell">
+      <div class="toolbar">
+        <div class="group">
+          <button id="btn-arc" class="btn btn-primary" type="button">🍺 過肩砸杯 (Arc Smash)</button>
+          <button id="btn-slide" class="btn" type="button">🥃 吧台滑杯 (Bar Slide)</button>
+          <button id="btn-volley" class="btn" type="button">🔥 三連拋</button>
+          <button id="btn-lantern" class="btn active" type="button">🏮 滑鼠提燈：開</button>
+          <button id="btn-dof" class="btn active" type="button">📷 HD-2D 景深：開</button>
+        </div>
+        <div class="group">
+          <span id="hit-badge" class="hud-pill" style="color:var(--amber);">命中酒桶：0</span>
+        </div>
+      </div>
+
+      <div class="viewport">
+        <canvas id="gl-canvas" class="pixel" width="320" height="180"></canvas>
+        <div id="fallback" class="fallback-msg">您的瀏覽器目前未啟用 WebGL2，請切換支援 WebGL2 的瀏覽器檢視即時光照酒館。</div>
+        <div class="hud-overlay">
+          <span id="hud-left" class="hud-pill">💡 移動滑鼠可提燈打光 · 點擊畫面瞄準丟杯</span>
+          <span id="hud-right" class="hud-pill" style="color:var(--cyan);">Pass: Final HD-2D · 320×180 (1:1 px)</span>
+        </div>
+      </div>
+
+      <div class="pass-bar">
+        <div class="group">
+          <span class="pass-label">PixelCore 渲染通道透視 (Debug Views)：</span>
+          <button class="btn pass-btn active" data-pass="0" type="button">✨ Final 最終渲染</button>
+          <button class="btn pass-btn" data-pass="1" type="button">🎨 Albedo 反照率</button>
+          <button class="btn pass-btn" data-pass="2" type="button">🧭 Normal 法線貼圖</button>
+          <button class="btn pass-btn" data-pass="3" type="button">💡 Light 純光照</button>
+          <button class="btn pass-btn" data-pass="4" type="button">🌫️ Depth 深度平面</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="info-grid">
+      <div class="card">
+        <h3>1. 混合管線（NB3 精靈 ＋ 法線貼圖）</h3>
+        <p>保留 64×64 老闆娘精靈總表的細膩服裝與神祕氣質，透過 <code>build_normal_map.py</code> 產生對應的 2D 切線空間法線貼圖，直接寫入 WebGL2 G-Buffer，讓燭火與提燈能真實照亮她的捲髮、馬甲與旋轉酒杯。</p>
+      </div>
+      <div class="card">
+        <h3>2. PixelCore 延遲像素光照</h3>
+        <p>整個 320×180 酒館拆為 4 層深度平面（月光拱窗石牆、木鑲板酒架、角色與拋光橡木吧台、前景木柱），由 WebGL2 即時計算 5 盞動態光源（雙壁燈、吧台燭火、冷色月光、互動提燈）、鏡面高光與 Emissive Bloom。</p>
+      </div>
+      <div class="card">
+        <h3>3. 獨立飛行道具物理互動</h3>
+        <p>按下「過肩砸杯」或點擊畫面任意位置，老闆娘第 3 幀空手釋放 24×24 獨立旋轉酒杯，帶著暖金泡沫軌跡砸向橡木酒桶；按下「吧台滑杯」則沿著會反光的拋光木吧台滑行停住。</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const W = 320, H = 180;
+    const glCanvas = document.getElementById('gl-canvas');
+    const gl = glCanvas.getContext('webgl2', { antialias: false, preserveDrawingBuffer: false });
+    if (!gl) {
+      document.getElementById('fallback').style.display = 'block';
+      glCanvas.style.display = 'none';
+    }
+
+    // Offscreen 1:1 pixel G-Buffer canvases (Albedo, Normal+Depth, Emissive+Gloss)
+    function makeBuf() {
+      const c = document.createElement('canvas');
+      c.width = W; c.height = H;
+      const g = c.getContext('2d');
+      g.imageSmoothingEnabled = false;
+      return { c, g };
+    }
+    const bgAlbedo = makeBuf();
+    const bgNormal = makeBuf();
+    const bgEmissive = makeBuf();
+
+    const gAlbedo = makeBuf();
+    const gNormal = makeBuf();
+    const gEmissive = makeBuf();
+
+    // Load Innkeeper Albedo + 2D Normal Map sheets
+    const sheetAlbedo = new Image();
+    const sheetNormal = new Image();
+    sheetAlbedo.src = 'assets/characters/innkeeper/out/innkeeper_master_sheet.png';
+    sheetNormal.src = 'assets/characters/innkeeper/out/innkeeper_master_sheet_normal.png';
+
+    // Deterministic PRNG (PixelCore Law 10)
+    let seed = 13379;
+    function rand() {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+
+    // Encode normal (nx, ny, nz) + depth (0..1) into RGBA string
+    function ndColor(nx, ny, nz, depth) {
+      const len = Math.hypot(nx, ny, nz) || 1;
+      const r = Math.round(((nx / len) * 0.5 + 0.5) * 255);
+      const g = Math.round(((ny / len) * 0.5 + 0.5) * 255);
+      const b = Math.round(((nz / len) * 0.5 + 0.5) * 255);
+      const a = Math.max(0.01, Math.min(1, depth));
+      return `rgba(${r},${g},${b},${a.toFixed(3)})`;
+    }
+
+    // Bake static multi-plane medieval tavern into bgAlbedo / bgNormal / bgEmissive
+    function bakeStaticTavern() {
+      const A = bgAlbedo.g, N = bgNormal.g, E = bgEmissive.g;
+      A.clearRect(0, 0, W, H);
+      N.clearRect(0, 0, W, H);
+      E.clearRect(0, 0, W, H);
+
+      // --- PLANE 0: Back Stone Wall (depth = 0.85) ---
+      A.fillStyle = '#3c3330';
+      A.fillRect(0, 0, W, 118);
+      N.fillStyle = ndColor(0, 0, 1, 0.85);
+      N.fillRect(0, 0, W, 118);
+      E.fillStyle = 'rgba(0,0,0,0.06)';
+      E.fillRect(0, 0, W, 118);
+
+      // Stone masonry courses with real top/bottom bevel normals
+      for (let row = 0; row < 8; row++) {
+        const y = row * 12;
+        const offset = (row % 2) * 14;
+        for (let x = -offset; x < W; x += 28) {
+          const bw = 26 + ((row * 7 + x) % 3);
+          const shade = 52 + Math.floor(rand() * 14);
+          A.fillStyle = `rgb(${shade + 6}, ${shade}, ${shade - 4})`;
+          A.fillRect(x + 1, y + 1, bw - 2, 10);
+          // Mortar line
+          A.fillStyle = '#251e1c';
+          A.fillRect(x, y, bw, 1);
+          A.fillRect(x, y, 1, 12);
+          // Stone relief normals
+          N.fillStyle = ndColor(0, 0.55, 0.85, 0.85);
+          N.fillRect(x + 1, y + 1, bw - 2, 2);
+          N.fillStyle = ndColor(0, -0.45, 0.88, 0.85);
+          N.fillRect(x + 1, y + 9, bw - 2, 2);
+          N.fillStyle = ndColor(-0.45, 0, 0.88, 0.85);
+          N.fillRect(x + 1, y + 2, 2, 7);
+          N.fillStyle = ndColor(0.45, 0, 0.88, 0.85);
+          N.fillRect(x + bw - 3, y + 2, 2, 7);
+        }
+      }
+
+      // --- Arched Moonlight Gothic Window (left-center back wall) ---
+      const wx = 128, wy = 16, ww = 54, wh = 54;
+      // Stone arch frame
+      A.fillStyle = '#524640';
+      A.fillRect(wx - 4, wy + 12, ww + 8, wh - 8);
+      A.beginPath();
+      A.arc(wx + ww / 2, wy + 16, ww / 2 + 4, Math.PI, 0);
+      A.fill();
+      N.fillStyle = ndColor(0, 0.3, 0.95, 0.82);
+      N.fillRect(wx - 4, wy + 12, ww + 8, wh - 8);
+
+      // Night sky glass panes (cool emissive moonlight!)
+      A.fillStyle = '#243c66';
+      A.fillRect(wx, wy + 14, ww, wh - 14);
+      A.beginPath();
+      A.arc(wx + ww / 2, wy + 16, ww / 2, Math.PI, 0);
+      A.fill();
+      // Moonlight glow in emissive channel
+      E.fillStyle = 'rgba(72, 118, 210, 0.72)';
+      E.fillRect(wx + 2, wy + 14, ww - 4, wh - 16);
+      E.beginPath();
+      E.arc(wx + ww / 2, wy + 16, ww / 2 - 2, Math.PI, 0);
+      E.fill();
+      // Moon disc inside window
+      A.fillStyle = '#c8dff8';
+      A.fillRect(wx + 34, wy + 14, 9, 9);
+      E.fillStyle = 'rgba(195, 224, 255, 0.95)';
+      E.fillRect(wx + 34, wy + 14, 9, 9);
+      // Leaded mullions
+      A.fillStyle = '#1b1416';
+      E.fillStyle = 'rgba(0,0,0,0.05)';
+      for (const mx of [wx + 18, wx + 36]) {
+        A.fillStyle = '#1b1416'; A.fillRect(mx, wy, 2, wh);
+        E.fillStyle = 'rgba(0,0,0,0.05)'; E.fillRect(mx, wy, 2, wh);
+      }
+      for (const my of [wy + 24, wy + 40]) {
+        A.fillStyle = '#1b1416'; A.fillRect(wx, my, ww, 2);
+        E.fillStyle = 'rgba(0,0,0,0.05)'; E.fillRect(wx, my, ww, 2);
+      }
+
+      // --- PLANE 1: Timber Beams, Wainscoting & Bottle Shelf (depth = 0.68) ---
+      // Vertical timber posts
+      for (const px of [12, 102, 206, 300]) {
+        A.fillStyle = '#4e3120';
+        A.fillRect(px, 0, 10, 120);
+        A.fillStyle = '#64402a';
+        A.fillRect(px + 2, 0, 4, 120);
+        N.fillStyle = ndColor(-0.5, 0, 0.86, 0.68); N.fillRect(px, 0, 3, 120);
+        N.fillStyle = ndColor(0, 0, 1, 0.68); N.fillRect(px + 3, 0, 4, 120);
+        N.fillStyle = ndColor(0.5, 0, 0.86, 0.68); N.fillRect(px + 7, 0, 3, 120);
+      }
+      // Upper ceiling crossbeam
+      A.fillStyle = '#3f2618';
+      A.fillRect(0, 0, W, 12);
+      N.fillStyle = ndColor(0, -0.55, 0.83, 0.64);
+      N.fillRect(0, 8, W, 4);
+
+      // Oak wainscoting lower wall
+      A.fillStyle = '#4b2f1f';
+      A.fillRect(0, 78, W, 44);
+      N.fillStyle = ndColor(0, 0, 1, 0.72);
+      N.fillRect(0, 78, W, 44);
+      for (let x = 0; x < W; x += 10) {
+        A.fillStyle = '#362014'; A.fillRect(x, 78, 1, 44);
+        N.fillStyle = ndColor(-0.4, 0, 0.9, 0.72); N.fillRect(x + 1, 79, 2, 42);
+        N.fillStyle = ndColor(0.4, 0, 0.9, 0.72); N.fillRect(x + 8, 79, 2, 42);
+      }
+      // Chair rail molding
+      A.fillStyle = '#6c472f'; A.fillRect(0, 76, W, 3);
+      N.fillStyle = ndColor(0, 0.7, 0.71, 0.68); N.fillRect(0, 76, W, 2);
+
+      // Tavern liquor & potion shelves (left side behind Innkeeper)
+      for (const sy of [34, 54]) {
+        A.fillStyle = '#5a3924'; A.fillRect(26, sy, 70, 4);
+        N.fillStyle = ndColor(0, 0.7, 0.71, 0.66); N.fillRect(26, sy, 70, 2);
+        // Glossy bottles
+        const bottleCols = ['#9c2c3c', '#2e7d54', '#c98834', '#4e6aa8', '#8d3b5c', '#b46b2a'];
+        for (let bi = 0; bi < 6; bi++) {
+          const bx = 30 + bi * 11;
+          const bh = 9 + (bi % 3) * 2;
+          A.fillStyle = bottleCols[(bi + (sy === 54 ? 2 : 0)) % bottleCols.length];
+          A.fillRect(bx, sy - bh, 6, bh);
+          A.fillRect(bx + 2, sy - bh - 3, 2, 3);
+          N.fillStyle = ndColor(-0.6, 0.1, 0.78, 0.65); N.fillRect(bx, sy - bh, 2, bh);
+          N.fillStyle = ndColor(0, 0.1, 0.99, 0.65); N.fillRect(bx + 2, sy - bh, 2, bh);
+          N.fillStyle = ndColor(0.6, 0.1, 0.78, 0.65); N.fillRect(bx + 4, sy - bh, 2, bh);
+          // High specular glass
+          E.fillStyle = 'rgba(0,0,0,0.85)'; E.fillRect(bx, sy - bh, 6, bh);
+        }
+      }
+
+      // Mysterious Info-Broker Sealed Map & Cipher pinned on right wall
+      A.fillStyle = '#b99d78'; A.fillRect(226, 28, 30, 22);
+      A.fillStyle = '#7e6248'; A.fillRect(230, 33, 18, 2); A.fillRect(230, 38, 12, 2); A.fillRect(230, 43, 20, 2);
+      A.fillStyle = '#9e2a35'; A.fillRect(248, 43, 4, 4); // crimson wax seal
+      N.fillStyle = ndColor(0, 0.12, 0.99, 0.70); N.fillRect(226, 28, 30, 22);
+
+      // Wall Brass Sconces (fixtures at x=107, y=42 and x=211, y=42)
+      for (const lx of [107, 211]) {
+        A.fillStyle = '#7d5a34'; A.fillRect(lx - 2, 44, 5, 5); A.fillRect(lx - 1, 49, 3, 4);
+        N.fillStyle = ndColor(0, 0.4, 0.9, 0.62); N.fillRect(lx - 2, 44, 5, 9);
+        E.fillStyle = 'rgba(0,0,0,0.75)'; E.fillRect(lx - 2, 44, 5, 5);
+      }
+
+      // --- PLANE 2: Oak Floor (depth = 0.48 -> 0.25 perspective gradient) ---
+      for (let y = 120; y < H; y++) {
+        const t = (y - 120) / (H - 120);
+        const depth = 0.54 - t * 0.30;
+        const plank = ((y - 120) % 9 === 0);
+        A.fillStyle = plank ? '#2b1b13' : (y % 18 < 9 ? '#553826' : '#4d3222');
+        A.fillRect(0, y, W, 1);
+        N.fillStyle = plank ? ndColor(0, -0.5, 0.86, depth) : ndColor(0, 0.82, 0.56, depth);
+        N.fillRect(0, y, W, 1);
+        E.fillStyle = 'rgba(0,0,0,0.34)'; // varnished oak sheen
+        E.fillRect(0, y, W, 1);
+      }
+      // Plank vertical joints
+      for (let row = 0; row < 7; row++) {
+        const py = 120 + row * 9;
+        for (let x = (row % 2) * 24; x < W; x += 48) {
+          A.fillStyle = '#2b1b13'; A.fillRect(x, py, 1, 9);
+        }
+      }
+    }
+
+    bakeStaticTavern();
+
+    // --- WebGL2 Deferred Pixel Lighting Shader (PixelCore Hybrid) ---
+    const VS = `#version 300 es
+      in vec2 aPos;
+      out vec2 vUv;
+      void main() {
+        vUv = aPos * 0.5 + 0.5;
+        vUv.y = 1.0 - vUv.y;
+        gl_Position = vec4(aPos, 0.0, 1.0);
+      }
+    `;
+
+    const FS = `#version 300 es
+      precision highp float;
+      in vec2 vUv;
+      out vec4 outColor;
+
+      uniform sampler2D uAlbedo;
+      uniform sampler2D uNormalDepth;
+      uniform sampler2D uEmissiveSpec;
+      uniform vec2 uRes;
+      uniform float uTime;
+      uniform int uPass;
+      uniform int uDof;
+      uniform int uLanternOn;
+      uniform vec3 uLightsPos[5];   // (x, y, z) in pixel-space
+      uniform vec3 uLightsCol[5];   // RGB color * intensity
+      uniform float uLightsRad[5];  // radius in pixels
+
+      vec3 computeLighting(vec2 px, vec3 n, float depth, float gloss) {
+        // Warm-cool ambient base (Octopath night tavern)
+        vec3 ambient = mix(vec3(0.22, 0.17, 0.16), vec3(0.14, 0.16, 0.24), smoothstep(0.45, 0.88, depth));
+        vec3 total = ambient;
+
+        // Soft directional moonlight rim from upper-center window
+        vec3 moonDir = normalize(vec3(0.15, 0.45, 0.88));
+        float moonDiff = max(dot(n, moonDir), 0.0);
+        total += vec3(0.11, 0.18, 0.34) * moonDiff * (0.55 + 0.45 * depth);
+
+        vec3 viewDir = vec3(0.0, 0.0, 1.0);
+        float zSurf = (1.0 - depth) * 70.0;
+
+        for (int i = 0; i < 5; i++) {
+          if (i == 4 && uLanternOn == 0) continue;
+          vec3 lp = uLightsPos[i];
+          vec3 d = vec3(lp.x - px.x, -(lp.y - px.y), lp.z - zSurf);
+          float dist = length(d);
+          float rad = uLightsRad[i];
+          if (dist < rad) {
+            vec3 L = d / max(dist, 0.001);
+            float att = pow(1.0 - dist / rad, 1.65);
+            float ndl = max(dot(n, L), 0.0);
+            // Soft wrap lighting for rich pixel-art readability
+            float wrap = clamp((dot(n, L) + 0.32) / 1.32, 0.0, 1.0);
+            vec3 diff = uLightsCol[i] * mix(wrap, ndl, 0.65) * att;
+
+            // Blinn-Phong specular for brass, bottles & varnished bar top
+            vec3 H = normalize(L + viewDir);
+            float spec = pow(max(dot(n, H), 0.0), 18.0) * gloss * 0.95 * att;
+            total += diff + uLightsCol[i] * spec;
+          }
+        }
+        return total;
+      }
+
+      void main() {
+        vec2 texel = 1.0 / uRes;
+        vec2 px = vUv * uRes;
+
+        vec4 alb = texture(uAlbedo, vUv);
+        vec4 nd  = texture(uNormalDepth, vUv);
+        vec4 es  = texture(uEmissiveSpec, vUv);
+
+        vec3 normal = normalize(nd.rgb * 2.0 - 1.0);
+        float isSprite = step(0.95, nd.a);
+        float depth = mix(nd.a, 0.44, isSprite);
+        float gloss = max(es.a, isSprite * 0.22);
+
+        vec3 light = computeLighting(px, normal, depth, gloss);
+
+        // Compute multi-tap emissive bloom (PixelCore Law 8: glow from bloom, not painted halo)
+        vec3 bloom = vec3(0.0);
+        float bSum = 0.0;
+        for (int dx = -2; dx <= 2; dx++) {
+          for (int dy = -2; dy <= 2; dy++) {
+            float w = 1.0 / (1.0 + float(dx*dx + dy*dy) * 0.65);
+            bloom += texture(uEmissiveSpec, vUv + vec2(float(dx), float(dy)) * texel * 2.2).rgb * w;
+            bSum += w;
+          }
+        }
+        bloom /= bSum;
+
+        // Depth-band atmospheric haze (cool indigo-umber in the back wall)
+        float hazeAmt = smoothstep(0.55, 0.92, depth) * 0.28;
+        vec3 hazeCol = vec3(0.11, 0.13, 0.21);
+
+        vec3 lit = alb.rgb * light + es.rgb * 1.15 + bloom * 0.62;
+        lit = mix(lit, hazeCol, hazeAmt);
+
+        // Subtle HD-2D tilt-shift vignette & top/bottom softening when enabled
+        if (uDof == 1 && uPass == 0) {
+          float focusDist = abs(vUv.y - 0.56);
+          float blurAmt = smoothstep(0.24, 0.50, focusDist);
+          if (blurAmt > 0.01) {
+            vec3 bCol = (
+              texture(uAlbedo, vUv + vec2(texel.x, 0.0)).rgb +
+              texture(uAlbedo, vUv - vec2(texel.x, 0.0)).rgb +
+              texture(uAlbedo, vUv + vec2(0.0, texel.y)).rgb +
+              texture(uAlbedo, vUv - vec2(0.0, texel.y)).rgb
+            ) * 0.25 * light + bloom * 0.5;
+            lit = mix(lit, bCol, blurAmt * 0.42);
+          }
+          // Warm cozy tavern vignette
+          float vig = 1.0 - smoothstep(0.45, 0.98, length((vUv - 0.5) * vec2(1.15, 1.3)));
+          lit *= (0.72 + 0.28 * vig);
+        }
+
+        // Gentle filmic tone-map to preserve warm highlights
+        lit = lit / (lit + vec3(0.85)) * 1.78;
+
+        if (uPass == 1) {
+          outColor = vec4(alb.rgb, 1.0);
+        } else if (uPass == 2) {
+          outColor = vec4(normal * 0.5 + 0.5, 1.0);
+        } else if (uPass == 3) {
+          vec3 lv = light / (light + vec3(1.0)) * 1.4;
+          outColor = vec4(lv, 1.0);
+        } else if (uPass == 4) {
+          outColor = vec4(vec3(1.0 - depth), 1.0);
+        } else {
+          outColor = vec4(clamp(lit, 0.0, 1.0), 1.0);
+        }
+      }
+    `;
+
+    function compile(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+        console.error(gl.getShaderInfoLog(s));
+      }
+      return s;
+    }
+
+    let prog, texA, texN, texE, locs = {};
+    if (gl) {
+      prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+      gl.linkProgram(prog);
+      gl.useProgram(prog);
+
+      const quad = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+      const aPos = gl.getAttribLocation(prog, 'aPos');
+      gl.enableVertexAttribArray(aPos);
+      gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+      function makeTex(unit) {
+        const t = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        return t;
+      }
+      texA = makeTex(0);
+      texN = makeTex(1);
+      texE = makeTex(2);
+
+      gl.uniform1i(gl.getUniformLocation(prog, 'uAlbedo'), 0);
+      gl.uniform1i(gl.getUniformLocation(prog, 'uNormalDepth'), 1);
+      gl.uniform1i(gl.getUniformLocation(prog, 'uEmissiveSpec'), 2);
+      gl.uniform2f(gl.getUniformLocation(prog, 'uRes'), W, H);
+
+      locs = {
+        time: gl.getUniformLocation(prog, 'uTime'),
+        pass: gl.getUniformLocation(prog, 'uPass'),
+        dof: gl.getUniformLocation(prog, 'uDof'),
+        lanternOn: gl.getUniformLocation(prog, 'uLanternOn'),
+        lPos: gl.getUniformLocation(prog, 'uLightsPos'),
+        lCol: gl.getUniformLocation(prog, 'uLightsCol'),
+        lRad: gl.getUniformLocation(prog, 'uLightsRad'),
+      };
+    }
+
+    // --- Interactive Tavern Simulation State ---
+    const CHAR_X = 46, CHAR_Y = 78;
+    const BARREL_X = 256, BARREL_Y = 104;
+    const BAR_Y = 128;
+
+    let animMode = 'idle';
+    let frameIdx = 0;
+    let frameTimer = 0;
+    let throwStyle = 'arc';
+    let pendingTarget = null;
+    let spawnedThisThrow = false;
+    let barrelShake = 0;
+    let barrelHits = 0;
+    let volleyQueue = 0;
+    let elapsed = 0;
+
+    let passMode = 0;
+    let dofOn = true;
+    let lanternOn = true;
+    let mousePx = { x: 112, y: 92 };
+
+    const projectiles = [];
+    const particles = [];
+    const motes = Array.from({ length: 22 }, () => ({
+      x: rand() * W,
+      y: 16 + rand() * 110,
+      vx: 2 + rand() * 4.5,
+      phase: rand() * Math.PI * 2
+    }));
+
+    function triggerThrow(style, customTarget) {
+      throwStyle = style;
+      animMode = 'throw';
+      frameIdx = 0;
+      frameTimer = 0;
+      spawnedThisThrow = false;
+      pendingTarget = customTarget || null;
+    }
+
+    function spawnProjectile() {
+      const sx = CHAR_X + 38;
+      const sy = CHAR_Y + 17;
+      if (throwStyle === 'slide') {
+        const tx = pendingTarget ? Math.max(110, Math.min(226, pendingTarget.x - 12)) : 206;
+        projectiles.push({
+          kind: 'slide',
+          x: sx, y: BAR_Y - 19,
+          dist: tx - sx,
+          t: 0, dur: 0.72,
+          state: 'flying', spinFrame: 0, splashFrame: 4, restTimer: 0
+        });
+      } else {
+        const tx = pendingTarget ? Math.max(105, Math.min(290, pendingTarget.x - 12)) : (BARREL_X - 4);
+        const ty = pendingTarget ? Math.max(24, Math.min(138, pendingTarget.y - 12)) : (BARREL_Y + 2);
+        const dur = Math.max(0.38, Math.min(0.68, (tx - sx) / 260));
+        const g = 185;
+        const vx = (tx - sx) / dur;
+        const vy = (ty - sy - 0.5 * g * dur * dur) / dur;
+        projectiles.push({
+          kind: 'arc',
+          x: sx, y: sy, x0: sx, y0: sy,
+          vx, vy, g, t: 0, dur,
+          hitsBarrel: !pendingTarget || (tx >= BARREL_X - 18 && ty >= BARREL_Y - 18),
+          state: 'flying', spinFrame: 0, splashFrame: 4, splashTimer: 0
+        });
+      }
+    }
+
+    function spawnSplash(cx, cy) {
+      const cols = ['#EEC460', '#EEDEC2', '#CC9236', '#9E6630'];
+      for (let i = 0; i < 14; i++) {
+        const ang = -Math.PI * 0.92 + Math.random() * Math.PI * 0.84;
+        const spd = 28 + Math.random() * 54;
+        particles.push({
+          x: cx, y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 16,
+          life: 0.35 + Math.random() * 0.25,
+          age: 0,
+          color: cols[i % cols.length]
+        });
+      }
+    }
+
+    function drawDynamicGBuffer() {
+      const A = gAlbedo.g, N = gNormal.g, E = gEmissive.g;
+      A.clearRect(0, 0, W, H);
+      N.clearRect(0, 0, W, H);
+      E.clearRect(0, 0, W, H);
+
+      A.drawImage(bgAlbedo.c, 0, 0);
+      N.drawImage(bgNormal.c, 0, 0);
+      E.drawImage(bgEmissive.c, 0, 0);
+
+      // Animated wall sconce flames (emissive!)
+      const fl = Math.floor(elapsed * 8) % 2;
+      for (const lx of [107, 211]) {
+        A.fillStyle = '#ffd97d'; A.fillRect(lx - 1, 39 - fl, 3, 5 + fl);
+        E.fillStyle = 'rgba(255, 198, 92, 0.98)'; E.fillRect(lx - 2, 38 - fl, 5, 6 + fl);
+        E.fillStyle = 'rgba(255, 245, 196, 1.0)'; E.fillRect(lx, 40 - fl, 1, 3);
+      }
+
+      // Target Oak Barrel (Plane 2, depth = 0.44)
+      const bx = Math.round(BARREL_X + (barrelShake > 0 ? Math.sin(barrelShake * 55) * 2.5 : 0));
+      const by = BARREL_Y;
+      // Contact shadow
+      A.fillStyle = 'rgba(10, 6, 6, 0.55)';
+      A.fillRect(bx, by + 29, 24, 5);
+      // Barrel staves
+      A.fillStyle = '#241416'; A.fillRect(bx + 2, by, 20, 31); A.fillRect(bx + 1, by + 4, 22, 23);
+      A.fillStyle = '#7e4e2b'; A.fillRect(bx + 3, by + 1, 18, 29); A.fillRect(bx + 2, by + 5, 20, 21);
+      A.fillStyle = '#9a6338'; A.fillRect(bx + 5, by + 2, 6, 27);
+      A.fillStyle = '#5e371c'; A.fillRect(bx + 15, by + 2, 5, 27);
+      // Iron hoops
+      A.fillStyle = '#3d434c'; A.fillRect(bx + 2, by + 6, 20, 3); A.fillRect(bx + 2, by + 21, 20, 3);
+      // Cylindrical barrel normals!
+      for (let dx = 0; dx < 20; dx++) {
+        const u = (dx / 19) * 2 - 1;
+        N.fillStyle = ndColor(u * 0.78, 0.08, Math.sqrt(Math.max(0.15, 1 - u * u * 0.6)), 0.44);
+        N.fillRect(bx + 2 + dx, by + 1, 1, 29);
+      }
+      E.fillStyle = 'rgba(0,0,0,0.65)'; E.fillRect(bx + 2, by + 6, 20, 3); E.fillRect(bx + 2, by + 21, 20, 3);
+
+      // --- Innkeeper (Our real 64x64 Albedo + 2D Normal Map, depth = 0.46) ---
+      if (sheetAlbedo.complete && sheetAlbedo.naturalWidth > 0) {
+        // Ground contact shadow
+        A.fillStyle = 'rgba(10, 6, 6, 0.52)';
+        A.fillRect(CHAR_X + 20, CHAR_Y + 57, 24, 4);
+
+        const rowY = animMode === 'idle' ? 0 : 64;
+        A.drawImage(sheetAlbedo, frameIdx * 64, rowY, 64, 64, CHAR_X, CHAR_Y, 64, 64);
+
+        if (sheetNormal.complete && sheetNormal.naturalWidth > 0) {
+          // Blit real 2D normal map (alpha encodes depth cleanly via globalAlpha trick or direct draw)
+          N.drawImage(sheetNormal, frameIdx * 64, rowY, 64, 64, CHAR_X, CHAR_Y, 64, 64);
+        }
+      }
+
+      // --- Polished Oak Bar Counter (in front of lower legs, depth = 0.34) ---
+      const cx0 = 76, cw = 158;
+      // Bar drop shadow on floor
+      A.fillStyle = 'rgba(10, 6, 6, 0.55)'; A.fillRect(cx0 - 2, BAR_Y + 26, cw + 6, 6);
+      // Bar top surface (glossy upward-facing normal!)
+      A.fillStyle = '#241416'; A.fillRect(cx0, BAR_Y, cw, 28);
+      A.fillStyle = '#8b5732'; A.fillRect(cx0 + 1, BAR_Y + 1, cw - 2, 7);
+      A.fillStyle = '#ac7143'; A.fillRect(cx0 + 2, BAR_Y + 1, cw - 4, 2);
+      N.fillStyle = ndColor(0, 0.86, 0.51, 0.34); N.fillRect(cx0 + 1, BAR_Y + 1, cw - 2, 7);
+      E.fillStyle = 'rgba(0,0,0,0.88)'; E.fillRect(cx0 + 1, BAR_Y + 1, cw - 2, 7); // high varnish gloss!
+      // Bar front paneling
+      A.fillStyle = '#53321e'; A.fillRect(cx0 + 2, BAR_Y + 8, cw - 4, 19);
+      N.fillStyle = ndColor(0, 0, 1, 0.32); N.fillRect(cx0 + 2, BAR_Y + 8, cw - 4, 19);
+      for (let px = cx0 + 14; px < cx0 + cw - 12; px += 28) {
+        A.fillStyle = '#3d2415'; A.fillRect(px, BAR_Y + 10, 20, 14);
+        A.fillStyle = '#684027'; A.fillRect(px + 2, BAR_Y + 12, 16, 10);
+        N.fillStyle = ndColor(0, 0.45, 0.88, 0.32); N.fillRect(px + 2, BAR_Y + 11, 16, 2);
+        N.fillStyle = ndColor(0, -0.45, 0.88, 0.32); N.fillRect(px + 2, BAR_Y + 21, 16, 2);
+      }
+      // Brass foot rail
+      A.fillStyle = '#b98944'; A.fillRect(cx0 + 4, BAR_Y + 24, cw - 8, 2);
+      E.fillStyle = 'rgba(0,0,0,0.9)'; E.fillRect(cx0 + 4, BAR_Y + 24, cw - 8, 2);
+
+      // Bar Candle at (118, BAR_Y)
+      const cndX = 118, cndY = BAR_Y - 5;
+      A.fillStyle = '#dfd0b8'; A.fillRect(cndX, cndY, 3, 6);
+      A.fillStyle = '#ffdf88'; A.fillRect(cndX, cndY - 3 - fl, 3, 3 + fl);
+      N.fillStyle = ndColor(0, 0.2, 0.98, 0.33); N.fillRect(cndX, cndY, 3, 6);
+      E.fillStyle = 'rgba(255, 188, 78, 0.98)'; E.fillRect(cndX - 1, cndY - 4 - fl, 5, 5 + fl);
+      E.fillStyle = 'rgba(255, 246, 204, 1.0)'; E.fillRect(cndX + 1, cndY - 2 - fl, 1, 2);
+
+      // --- Independent Flying Mug Projectiles (24x24 Albedo + Normal Map!) ---
+      if (sheetAlbedo.complete && sheetAlbedo.naturalWidth > 0) {
+        for (const p of projectiles) {
+          const cell = p.state === 'splash' ? p.splashFrame : p.spinFrame;
+          const rx = Math.round(p.x), ry = Math.round(p.y);
+          A.drawImage(sheetAlbedo, cell * 24, 128, 24, 24, rx, ry, 24, 24);
+          if (sheetNormal.complete && sheetNormal.naturalWidth > 0) {
+            N.drawImage(sheetNormal, cell * 24, 128, 24, 24, rx, ry, 24, 24);
+          }
+          if (p.state === 'splash') {
+            E.fillStyle = 'rgba(238, 196, 96, 0.45)';
+            E.fillRect(rx + 6, ry + 6, 12, 12);
+          }
+        }
+      }
+
+      // Splash & foam particles
+      for (const pt of particles) {
+        A.fillStyle = pt.color;
+        A.fillRect(Math.round(pt.x), Math.round(pt.y), 2, 2);
+        E.fillStyle = 'rgba(238, 210, 140, 0.35)';
+        E.fillRect(Math.round(pt.x), Math.round(pt.y), 2, 2);
+      }
+
+      // Floating warm tavern dust motes (emissive specks)
+      for (const m of motes) {
+        const mx = Math.round(m.x), my = Math.round(m.y);
+        E.fillStyle = 'rgba(246, 204, 124, 0.45)';
+        E.fillRect(mx, my, 1, 1);
+      }
+
+      // --- PLANE 3: Near Foreground Framing Silhouette (depth = 0.14) ---
+      A.fillStyle = '#1c1210';
+      A.fillRect(0, 0, 10, H);
+      A.fillRect(W - 10, 0, 10, H);
+      N.fillStyle = ndColor(0.6, 0, 0.8, 0.14); N.fillRect(0, 0, 10, H);
+      N.fillStyle = ndColor(-0.6, 0, 0.8, 0.14); N.fillRect(W - 10, 0, 10, H);
+    }
+
+    let lastTime = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      elapsed += dt;
+
+      if (barrelShake > 0) barrelShake = Math.max(0, barrelShake - dt * 3.4);
+
+      for (const m of motes) {
+        m.x += m.vx * dt;
+        m.y += Math.sin(elapsed * 1.4 + m.phase) * 2.5 * dt;
+        if (m.x > W + 2) { m.x = -2; m.y = 16 + Math.random() * 110; }
+      }
+
+      // Character animation state machine
+      frameTimer += dt;
+      if (animMode === 'idle') {
+        const dur = 1 / 4.5;
+        if (frameTimer >= dur) { frameTimer -= dur; frameIdx = (frameIdx + 1) % 4; }
+      } else if (animMode === 'throw') {
+        const durs = [0.10, 0.11, 0.12, 0.16];
+        if (frameIdx === 2 && !spawnedThisThrow) {
+          spawnedThisThrow = true;
+          spawnProjectile();
+        }
+        if (frameTimer >= durs[frameIdx]) {
+          frameTimer -= durs[frameIdx];
+          frameIdx += 1;
+          if (frameIdx >= 4) {
+            if (volleyQueue > 0) { volleyQueue -= 1; triggerThrow('arc', null); }
+            else { animMode = 'idle'; frameIdx = 0; frameTimer = 0; }
+          }
+        }
+      }
+
+      // Update decoupled projectiles
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const p = projectiles[i];
+        if (p.state === 'flying') {
+          p.t += dt;
+          if (p.kind === 'arc') {
+            p.x = p.x0 + p.vx * p.t;
+            p.y = p.y0 + p.vy * p.t + 0.5 * p.g * p.t * p.t;
+            p.spinFrame = Math.floor(p.t * 15) % 4;
+            if (Math.random() < 0.5) {
+              particles.push({
+                x: p.x + 10, y: p.y + 10,
+                vx: -10, vy: -6 - Math.random() * 8,
+                life: 0.22, age: 0, color: '#EEDEC2'
+              });
+            }
+            if (p.t >= p.dur) {
+              p.state = 'splash'; p.splashFrame = 4; p.splashTimer = 0;
+              if (p.hitsBarrel) {
+                barrelShake = 1.0;
+                barrelHits += 1;
+                document.getElementById('hit-badge').textContent = `命中酒桶：${barrelHits}`;
+              }
+              spawnSplash(p.x + 12, p.y + 12);
+            }
+          } else {
+            const u = Math.min(1, p.t / p.dur);
+            const ease = 1 - Math.pow(1 - u, 2.4);
+            p.x = (CHAR_X + 38) + p.dist * ease;
+            p.spinFrame = 0;
+            if (u >= 1) { p.state = 'rest'; p.restTimer = 1.0; }
+          }
+        } else if (p.state === 'splash') {
+          p.splashTimer += dt;
+          if (p.splashTimer < 0.09) p.splashFrame = 4;
+          else if (p.splashTimer < 0.19) p.splashFrame = 5;
+          else projectiles.splice(i, 1);
+        } else if (p.state === 'rest') {
+          p.restTimer -= dt;
+          if (p.restTimer <= 0) projectiles.splice(i, 1);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const pt = particles[i];
+        pt.age += dt;
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vy += 105 * dt;
+        if (pt.age >= pt.life) particles.splice(i, 1);
+      }
+
+      if (gl) {
+        drawDynamicGBuffer();
+
+        // Upload G-buffer textures
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, texA);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, gAlbedo.c);
+
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, texN);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, gNormal.c);
+
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, texE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, gEmissive.c);
+
+        // Flickering dynamic lights
+        const f1 = 0.92 + Math.sin(elapsed * 8.3) * 0.05 + Math.sin(elapsed * 19.1) * 0.03;
+        const f2 = 0.92 + Math.cos(elapsed * 7.7) * 0.05 + Math.sin(elapsed * 16.4) * 0.03;
+        const f3 = 0.90 + Math.sin(elapsed * 11.2) * 0.07;
+
+        const lPos = new Float32Array([
+          107, 42, 34,                 // Light 0: Left brass sconce
+          211, 42, 34,                 // Light 1: Right brass sconce
+          119, BAR_Y - 7, 52,          // Light 2: Bar candle
+          155, 42, 22,                 // Light 3: Moonlight arched window
+          mousePx.x, mousePx.y, 64     // Light 4: Interactive cursor lantern!
+        ]);
+        const lCol = new Float32Array([
+          1.45 * f1, 0.94 * f1, 0.42 * f1,
+          1.35 * f2, 0.86 * f2, 0.38 * f2,
+          1.45 * f3, 0.88 * f3, 0.35 * f3,
+          0.38, 0.62, 1.15,
+          1.55, 1.08, 0.56
+        ]);
+        const lRad = new Float32Array([145, 145, 115, 170, 128]);
+
+        gl.uniform1f(locs.time, elapsed);
+        gl.uniform1i(locs.pass, passMode);
+        gl.uniform1i(locs.dof, dofOn ? 1 : 0);
+        gl.uniform1i(locs.lanternOn, lanternOn ? 1 : 0);
+        gl.uniform3fv(locs.lPos, lPos);
+        gl.uniform3fv(locs.lCol, lCol);
+        gl.uniform1fv(locs.lRad, lRad);
+
+        gl.viewport(0, 0, W, H);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
+
+      requestAnimationFrame(tick);
+    }
+
+    // Controls
+    document.getElementById('btn-arc').addEventListener('click', () => { volleyQueue = 0; triggerThrow('arc', null); });
+    document.getElementById('btn-slide').addEventListener('click', () => { volleyQueue = 0; triggerThrow('slide', null); });
+    document.getElementById('btn-volley').addEventListener('click', () => { volleyQueue = 2; triggerThrow('arc', null); });
+
+    const btnLantern = document.getElementById('btn-lantern');
+    btnLantern.addEventListener('click', () => {
+      lanternOn = !lanternOn;
+      btnLantern.classList.toggle('active', lanternOn);
+      btnLantern.textContent = `🏮 滑鼠提燈：${lanternOn ? '開' : '關'}`;
+    });
+
+    const btnDof = document.getElementById('btn-dof');
+    btnDof.addEventListener('click', () => {
+      dofOn = !dofOn;
+      btnDof.classList.toggle('active', dofOn);
+      btnDof.textContent = `📷 HD-2D 景深：${dofOn ? '開' : '關'}`;
+    });
+
+    const passNames = ['Final HD-2D', 'Albedo', 'Normal Map', 'Computed Light', 'Depth Planes'];
+    document.querySelectorAll('.pass-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        passMode = parseInt(btn.getAttribute('data-pass'), 10);
+        document.querySelectorAll('.pass-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('hud-right').textContent = `Pass: ${passNames[passMode]} · 320×180 (1:1 px)`;
+      });
+    });
+
+    function toCanvasPx(e) {
+      const rect = glCanvas.getBoundingClientRect();
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * W,
+        y: ((e.clientY - rect.top) / rect.height) * H
+      };
+    }
+
+    glCanvas.addEventListener('pointermove', (e) => {
+      mousePx = toCanvasPx(e);
+    });
+    glCanvas.addEventListener('click', (e) => {
+      volleyQueue = 0;
+      const p = toCanvasPx(e);
+      mousePx = p;
+      if (p.y >= BAR_Y - 12 && p.x >= 95 && p.x <= 235) {
+        triggerThrow('slide', p);
+      } else {
+        triggerThrow('arc', p);
+      }
+    });
+
+    sheetAlbedo.onload = () => setTimeout(() => triggerThrow('arc', null), 550);
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

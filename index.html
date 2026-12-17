@@ -495,10 +495,10 @@
         <span class="brand-badge">studio_64 · 64×64</span>
       </div>
       <div class="nav-actions">
+        <a class="btn btn-primary" href="stage4_tavern.html">🕯️ 階段四 WebGL2 光影酒館</a>
         <a class="btn btn-ghost" href="#journey">製作歷程</a>
-        <a class="btn btn-ghost" href="#specs">技術規格</a>
         <button id="btn-share" class="btn btn-amber" type="button">🔗 複製分享連結</button>
-        <a class="btn" href="https://github.com/Sean9527-learner/Game" target="_blank" rel="noopener">GitHub 專案</a>
+        <a class="btn" href="https://github.com/Sean9527-learner/Game" target="_blank" rel="noopener">GitHub</a>
       </div>
     </div>
   </header>
@@ -599,16 +599,17 @@
 
         <article class="step-card">
           <div class="step-top">
-            <span class="step-num">Stage 03 · GIF 成果</span>
-            <span class="step-tag">Next → PixelCore WebGL2</span>
+            <span class="step-num">Stage 04 · 現已上線</span>
+            <span class="step-tag">PixelCore Hybrid · WebGL2</span>
           </div>
-          <h3>待機呼吸 ＆ 砸杯連招動態預覽</h3>
+          <h3>結合 PixelCore：WebGL2 動態光影酒館</h3>
           <p>
-            下方為實際輸出的高畫質無雜訊 GIF：左側為 4 幀待機呼吸循環，右側為角色釋放瞬間無縫接軌獨立旋轉酒杯並撞擊木桶爆出麥酒泡沫的完整演示。下一階段將整合 <strong>PixelCore WebGL2 光照引擎</strong>，把老闆娘放進會即時算光影的立體酒館！
+            已將 <code>xikhar/pixelcore</code> 裝入專案，並為精靈總表自動生成 <strong>2D 法線貼圖</strong>（<code>innkeeper_master_sheet_normal.png</code>），在 320×180 像素 WebGL2 延遲光照引擎中實現 5 盞動態光源、滑鼠提燈打光、Debug 通道透視與丟杯物理！
+            <a href="stage4_tavern.html" style="font-weight:700;">👉 立即進入 WebGL2 動態光影酒館 →</a>
           </p>
           <div class="media-dual">
-            <div class="media-frame" data-zoom="assets/characters/innkeeper/out/innkeeper_idle_preview.gif">
-              <img class="pixel" src="assets/characters/innkeeper/out/innkeeper_idle_preview.gif" alt="待機呼吸 GIF" loading="lazy" />
+            <div class="media-frame" data-zoom="assets/characters/innkeeper/out/innkeeper_master_sheet_normal.png">
+              <img class="pixel" src="assets/characters/innkeeper/out/innkeeper_master_sheet_normal.png" alt="2D 法線貼圖" loading="lazy" />
             </div>
             <div class="media-frame" data-zoom="assets/characters/innkeeper/out/innkeeper_throw_combo_preview.gif">
               <img class="pixel" src="assets/characters/innkeeper/out/innkeeper_throw_combo_preview.gif" alt="招牌丟杯飛出 GIF" loading="lazy" />

@@ -1,6 +1,7 @@
 # 🍺 神祕情報商酒館老闆娘 — HD-2D 像素角色實作專案
 
-👉 **[點這裡直接玩互動展示網頁（GitHub Pages）](https://sean9527-learner.github.io/Game/)**
+👉 **[點這裡玩互動展示首頁（GitHub Pages）](https://sean9527-learner.github.io/Game/)**  
+🕯️ **[直接進入階段四：PixelCore × WebGL2 動態光影酒館](https://sean9527-learner.github.io/Game/stage4_tavern.html)**
 
 ![招牌丟杯飛出動態預覽](assets/characters/innkeeper/out/innkeeper_throw_combo_preview.gif)
 
